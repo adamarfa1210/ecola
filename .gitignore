@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+/client/node_modules/
+/server/node_modules/
+/admin-client/node_modules/
+
+# Environment Variables
+.env
+*.env
+client/.env
+server/.env
+admin-client/.env
+
+# Docker
+db_data/
+
+# IDEs and System Files
+.vscode/
+.idea/
+.DS_Store
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Build outputs
+/client/dist/
+/admin-client/dist/
+/server/dist/
+
+# Sensitive data
+GoogleOAuth.txt

@@ -1,0 +1,83 @@
+services:
+  # Backend API Server (Node.js + Express)
+  server:
+    build: ./server
+    container_name: ecola_server
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./server:/usr/src/app
+      - /usr/src/app/node_modules
+    environment:
+      - PORT=3000
+      - CLIENT_URL=http://localhost:5173
+      - DB_HOST=db
+      - DB_USER=user
+      - DB_PASSWORD=userpassword
+      - DB_NAME=my_database
+      - JWT_SECRET=ecola-secret-key-change-in-production
+    depends_on:
+      - db
+    command: npm run dev
+
+  # Frontend React (Vite Dev Server)
+  client:
+    build: ./client
+    container_name: ecola_client
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./client:/usr/src/app
+      - /usr/src/app/node_modules
+    environment:
+      - VITE_GOOGLE_MAPS_API_KEY=
+      - API_URL=http://server:3000
+    depends_on:
+      - server
+    command: npm run dev
+
+  # MySQL Database
+  db:
+    image: mysql:8.0
+    container_name: mysql_db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: my_database
+      MYSQL_USER: user
+      MYSQL_PASSWORD: userpassword
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+
+  # phpMyAdmin
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: phpmyadmin
+    restart: always
+    ports:
+      - "8081:80"
+    environment:
+      PMA_HOST: db
+      MYSQL_ROOT_PASSWORD: rootpassword
+    depends_on:
+      - db
+
+  # Admin React Application (Vite Dev Server)
+  admin-client:
+    build: ./admin-client
+    container_name: ecola_admin_client
+    ports:
+      - "5174:5173"
+    volumes:
+      - ./admin-client:/usr/src/app
+      - /usr/src/app/node_modules
+    environment:
+      - API_URL=http://server:3000
+    depends_on:
+      - server
+    command: npm run dev
+
+volumes:
+  db_data:
