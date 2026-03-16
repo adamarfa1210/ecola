@@ -261,4 +261,44 @@ Telah dilakukan perbaikan (bug fix) pada masalah kegagalan memuat data (muncul *
 2. **Solusi (Sinkronisasi Internal Storage)**: Sinkronisasi dan standarisasi telah dilakukan dengan mengubah *hardcoded key* pemanggilan token menjadi `ecola_token` di dalam berbagai rutin Axios request (khususnya *Interceptor* dan *Dashboard* API fetchers) pada semua layer antarmuka (baik sub-app `client/` maupun `admin-client/`).
 
 **Dampak Perbaikan:**
-Semua interaksi pengikatan data dari/ke antarmuka React pada menu **Titik Penjemputan Lokasi**, **Assign Pengumpul Shift**, hingga interaksi **Sistem Tombol Absensi**, sekarang sudah kembali berjalan sempurna dan memvalidasi akses dengan responsifikasi normal (HTTP 200 OK / 201 Created).
+
+---
+
+## Fitur On Going: Pencarian Pengumpul Terdekat (Planning)
+
+**Target Eksekusi**: 21 Maret (Setelah billing token reset)
+
+### Deskripsi Fitur
+Menyediakan antarmuka peta interaktif bagi user UMKM untuk menemukan pengumpul minyak yang sedang aktif bertugas di sekitar lokasi mereka. Fitur ini mencakup visualisasi rute dan informasi shift secara real-time.
+
+### Alur Teknis & Arsitektur
+
+#### 1. Backend: API Penyedia Data
+*   **Endpoint Baru**: `GET /api/user/active-collectors`
+*   **Logika Query**:
+    *   Memeriksa tabel `Absensi_Pengumpul` untuk tanggal hari ini (`CURDATE()`).
+    *   Filter hanya yang berstatus `Hadir` atau `Telat` (Indikator pengumpul sudah di lokasi).
+    *   *Join* dengan tabel `Jadwal_Shift` untuk mengambil `id_lokasi`.
+    *   *Join* dengan tabel `Lokasi_Pengumpul` untuk mendapatkan koordinat (`lat,lng`) dan nama lokasi.
+*   **Output JSON**: Daftar objek berisi `nama_pengumpul`, `koordinat_lokasi`, `shift_number`, dan `status_absen`.
+
+#### 2. Frontend: Peta Interaktif (Google Maps API)
+*   **Komponen `CollectorMap.jsx`**:
+    *   **User Marker**: Menampilkan posisi UMKM (diambil dari data koordinat profil saat login).
+    *   **Collector Markers**: Menampilkan posisi pengumpul aktif yang didapat dari API backend.
+    *   **Directions Service**: Saat marker ditekan, sistem otomatis membuat jalur garis (*polyline*) dari posisi User ke posisi Pengumpul terpilih.
+    *   **Info Window**: *Tooltip* di atas marker yang menunjukkan Detail Shift (Contoh: "Shift 1: 08:00 - 13:00").
+*   **Komponen `CollectorList.jsx` (Minimize Version)**:
+    *   Diletakkan di bagian bawah peta.
+    *   Daftar horizontal/vertical kartu kecil berisi informasi ringkas pengumpul aktif lainnya.
+    *   Interaksi: Klik pada kartu akan menggeser fokus peta (*panTo*) ke lokasi tersebut dan memperbarui rute.
+
+### Kebutuhan API Google Maps
+*   **Maps JavaScript API**: Untuk *rendering* peta dan marker.
+*   **Directions API**: Untuk menghitung dan menggambar rute jalan (bukan sekadar garis lurus).
+*   **API Key**: Harus sudah dipasang di `client/.env` dengan kuota token yang tersedia.
+
+### Strategi "Active Status"
+Pengumpul hanya akan muncul di peta jika:
+1.  Sudah melakukan penugasan (*Assigned*).
+2.  **Sudah menekan tombol Absen** di aplikasi mereka (status kehadiran masuk ke sistem). Hal ini menjamin bahwa pengumpul benar-benar sudah siap di lokasi jemputan.
